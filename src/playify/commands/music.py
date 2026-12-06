@@ -305,10 +305,10 @@ async def play(interaction: discord.Interaction, query: str):
 
     async def add_and_update_controller(info: dict):
         queue_item = {
-            "url": info.get("webpage_url", info.get("url", "#")),
-            "title": info.get("original_title") or info.get("title", "Unknown Title"),
+            "url": info.get("webpage_url") or info.get("url") or "#",
+            "title": info.get("original_title") or info.get("title") or "Unknown Title",
             "artist": info.get("original_artist") or info.get("artist") or info.get("uploader"),
-            "webpage_url": info.get("webpage_url", info.get("url", "#")),
+            "webpage_url": info.get("webpage_url") or info.get("url") or "#",
             "thumbnail": info.get("thumbnail"),
             "is_single": True,
             "requester": interaction.user,
@@ -900,10 +900,10 @@ async def play_next(
                 raise Exception("Could not find any video or track information.")
 
             queue_item = {
-                "url": info.get("webpage_url", info.get("url")),
-                "title": track_name if is_platform_link else info.get("title", "Unknown Title"),
+                "url": info.get("webpage_url") or info.get("url") or "#",
+                "title": track_name if is_platform_link else (info.get("title") or "Unknown Title"),
                 "artist": artist_name if is_platform_link else (info.get("artist") or info.get("uploader")),
-                "webpage_url": info.get("webpage_url", info.get("url")),
+                "webpage_url": info.get("webpage_url") or info.get("url") or "#",
                 "thumbnail": info.get("thumbnail"),
                 "is_single": True,
                 "requester": interaction.user,
@@ -949,7 +949,7 @@ async def play_next(
 
         try:
             await file.save(file_path)
-            duration = get_file_duration(file_path)
+            duration = await get_file_duration(file_path)
             queue_item = {
                 "url": file_path,
                 "title": file.filename,
@@ -1035,7 +1035,7 @@ async def now_playing(interaction: discord.Interaction):
                 "queue.now_playing_format.file", guild_id, title=title
             )
         else:
-            url = music_player.current_info.get("webpage_url", music_player.current_url)
+            url = music_player.current_info.get("webpage_url") or music_player.current_url or "#"
             description_text = get_messages(
                 "now_playing_description", guild_id, title=title, url=url
             )
@@ -1210,8 +1210,8 @@ async def skip_autocomplete(
         track_number = i + 1
 
         # Get a display-friendly title
-        display_info = get_track_display_info(track)
-        title = display_info.get("title", "Unknown Title")
+        display_info = get_track_display_info(track, guild_id)
+        title = display_info.get("title") or get_messages("player.unknown_title", guild_id)
 
         # The 'name' is what the user sees, the 'value' is what the bot receives.
         choice_name = f"{track_number}. {title}"
@@ -1306,9 +1306,9 @@ async def skip(
                 await new_queue.put(item)
             music_player.queue = new_queue
 
-        jumped_to_track_info = get_track_display_info(new_queue_list[0])
-        title_to_announce = jumped_to_track_info.get(
-            "title", get_messages("player.a_song_fallback", guild_id)
+        jumped_to_track_info = get_track_display_info(new_queue_list[0], guild_id)
+        title_to_announce = jumped_to_track_info.get("title") or get_messages(
+            "player.a_song_fallback", guild_id
         )
 
         embed = Embed(
@@ -1330,8 +1330,8 @@ async def skip(
     # --- ORIGINAL LOGIC: SKIP TO THE NEXT SONG ---
     if music_player.loop_current:
         # Replaying the current song
-        title = music_player.current_info.get("title", "Unknown Title")
-        url = music_player.current_info.get("webpage_url", music_player.current_url)
+        title = music_player.current_info.get("title") or "Unknown Title"
+        url = music_player.current_info.get("webpage_url") or music_player.current_url or "#"
         description_text = get_messages(
             "player.replay.success_desc", guild_id, title=title, url=url
         )
@@ -1362,7 +1362,7 @@ async def skip(
                 "queue.now_playing_format.file", guild_id, title=next_title
             )
         else:
-            next_url = hydrated_next_info.get("webpage_url", "#")
+            next_url = hydrated_next_info.get("webpage_url") or "#"
             description_text = get_messages(
                 "now_playing_description", guild_id, title=next_title, url=next_url
             )

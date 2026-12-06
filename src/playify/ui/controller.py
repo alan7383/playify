@@ -41,8 +41,8 @@ class JumpToSelect(discord.ui.Select):
         options = []
         for i, track in enumerate(tracks_on_page):
             global_index = i + page_offset
-            display_info = get_track_display_info(track)
-            title = display_info.get("title", "Unknown Title")
+            display_info = get_track_display_info(track, guild_id)
+            title = display_info.get("title") or get_messages("player.unknown_title", guild_id)
 
             options.append(
                 discord.SelectOption(
@@ -692,13 +692,18 @@ async def create_controller_embed(bot, guild_id):
         return embed
 
     info = music_player.current_info
-    title = info.get("original_title") or info.get("title", get_messages("player.unknown_title", guild_id))
+    title = (
+        info.get("original_title")
+        or info.get("title")
+        or get_messages("player.unknown_title", guild_id)
+    )
     thumbnail = info.get("thumbnail")
-    requester = info.get("requester", bot.user)
+    requester = info.get("requester") or bot.user
     artist = (
         info.get("original_artist")
         or info.get("artist")
-        or info.get("uploader", get_messages("player.unknown_artist", guild_id))
+        or info.get("uploader")
+        or get_messages("player.unknown_artist", guild_id)
     )
 
     is_24_7_normal = (
@@ -737,7 +742,7 @@ async def create_controller_embed(bot, guild_id):
         t
         for t in tracks_to_display
         if isinstance(t, dict)
-        and (not t.get("duration", 0) > 0 or "video #" in t.get("title", ""))
+        and (not (t.get("duration") or 0) > 0 or "video #" in (t.get("title") or ""))
         and not t.get("source_type") == "file"
     ]
     if tracks_to_hydrate:
@@ -754,14 +759,14 @@ async def create_controller_embed(bot, guild_id):
 
     if tracks_to_display:
         next_song = tracks_to_display[0]
-        display_info = get_track_display_info(next_song)
+        display_info = get_track_display_info(next_song, guild_id)
         next_title, next_duration, next_url = (
-            display_info.get("title"),
+            display_info.get("title") or get_messages("player.unknown_title", guild_id),
             format_duration(display_info.get("duration")),
-            display_info.get("webpage_url"),
+            display_info.get("webpage_url") or "#",
         )
 
-        source_type = display_info.get("source_type", "default")
+        source_type = display_info.get("source_type") or "default"
         format_key = f"controller.next_up.format.{source_type}"
         # Fallback to default if a specific key doesn't exist
         if translator.t(format_key, locale=state.locale.value) == format_key:
@@ -774,15 +779,17 @@ async def create_controller_embed(bot, guild_id):
     queue_list_text = []
     if len(tracks_to_display) > 1:
         for i, item in enumerate(tracks_to_display[1:5], start=2):
-            display_info = get_track_display_info(item)
-            item_title = display_info.get("title", "Titre inconnu")
+            display_info = get_track_display_info(item, guild_id)
+            item_title = display_info.get("title") or get_messages(
+                "player.unknown_title", guild_id
+            )
             item_duration = format_duration(display_info.get("duration"))
 
             display_title = (
                 (item_title[:38] + "..") if len(item_title) > 40 else item_title
             )
 
-            source_type = display_info.get("source_type", "default")
+            source_type = display_info.get("source_type") or "default"
             line_key = f"controller.queue.line_display.{source_type}"
             if translator.t(line_key, locale=state.locale.value) == line_key:
                 line_key = "controller.queue.line_display.default"
@@ -792,7 +799,7 @@ async def create_controller_embed(bot, guild_id):
                 guild_id,
                 title=display_title,
                 duration=item_duration,
-                url=display_info.get("webpage_url", "#"),
+                url=display_info.get("webpage_url") or "#",
             )
             queue_list_text.append(
                 get_messages(
@@ -824,7 +831,12 @@ async def create_controller_embed(bot, guild_id):
         inline=False,
     )
 
-    song_url = info.get("original_url") or info.get("webpage_url", info.get("url", "#"))
+    song_url = (
+        info.get("original_url")
+        or info.get("webpage_url")
+        or info.get("url")
+        or "#"
+    )
     now_playing_title_display = (
         f"**[{title}]({song_url})**"
         if info.get("source_type") != "file"
@@ -883,7 +895,7 @@ async def create_controller_embed(bot, guild_id):
     elif music_player.current_info:
         source_type = music_player.current_info.get("source_type")
 
-        url = music_player.current_info.get("webpage_url", "").lower()
+        url = (music_player.current_info.get("webpage_url") or "").lower()
         original_platform = music_player.current_info.get("original_platform")
 
         if source_type == "file":

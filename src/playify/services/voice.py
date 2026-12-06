@@ -207,6 +207,8 @@ async def ensure_voice_connection(
     is_kawaii = state.locale == Locale.EN_X_KAWAII
 
     member = interaction.guild.get_member(interaction.user.id)
+    if not member and isinstance(interaction.user, discord.Member):
+        member = interaction.user
     if not member or not member.voice or not member.voice.channel:
         embed = Embed(
             description=get_messages("error.no_voice_channel", guild_id),

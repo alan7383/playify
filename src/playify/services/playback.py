@@ -569,7 +569,7 @@ async def play_audio(guild_id, seek_time=0, is_a_loop=False, song_that_just_ende
             volume=music_player.volume,
         )
 
-        callback = lambda e: bot.loop.create_task(after_playing(e))
+        callback = lambda e: asyncio.run_coroutine_threadsafe(after_playing(e), bot.loop)
 
         if (
             not music_player.voice_client

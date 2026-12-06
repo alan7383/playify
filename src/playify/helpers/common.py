@@ -33,16 +33,13 @@ def get_track_display_info(track, guild_id: int = None) -> dict:
     if isinstance(track, LazySearchItem):
         if track.resolved_info and not track.resolved_info.get("error"):
             return {
-                "title": track.resolved_info.get(
-                    "original_title",
-                    track.resolved_info.get(
-                        "title", get_messages("player.unknown_title", guild_id)
-                    ),
-                ),
-                "duration": track.resolved_info.get("duration", 0),
-                "webpage_url": track.resolved_info.get(
-                    "original_url", track.resolved_info.get("webpage_url", "#")
-                ),
+                "title": track.resolved_info.get("original_title")
+                or track.resolved_info.get("title")
+                or get_messages("player.unknown_title", guild_id),
+                "duration": track.resolved_info.get("duration") or 0,
+                "webpage_url": track.resolved_info.get("original_url")
+                or track.resolved_info.get("webpage_url")
+                or "#",
                 "source_type": "lazy-resolved",
             }
         else:
@@ -59,14 +56,14 @@ def get_track_display_info(track, guild_id: int = None) -> dict:
 
     elif isinstance(track, dict):
         return {
-            "title": track.get(
-                "original_title",
-                track.get("title", get_messages("player.unknown_title", guild_id)),
-            ),
-            "duration": track.get("duration", 0),
-            "webpage_url": track.get(
-                "original_url", track.get("webpage_url", track.get("url", "#"))
-            ),
+            "title": track.get("original_title")
+            or track.get("title")
+            or get_messages("player.unknown_title", guild_id),
+            "duration": track.get("duration") or 0,
+            "webpage_url": track.get("original_url")
+            or track.get("webpage_url")
+            or track.get("url")
+            or "#",
             "source_type": track.get("source_type"),
         }
 
@@ -79,11 +76,15 @@ def get_track_display_info(track, guild_id: int = None) -> dict:
 
 async def get_file_duration(file_path: str) -> float:
     """Uses ffprobe to get the duration of a local file in seconds."""
-    process = await asyncio.create_subprocess_exec(
-        "ffprobe", "-v", "error", "-show_entries", "format=duration",
-        "-of", "default=noprint_wrappers=1:nokey=1", file_path,
-        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
-    )
+    try:
+        process = await asyncio.create_subprocess_exec(
+            "ffprobe", "-v", "error", "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1", file_path,
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
+        )
+    except (FileNotFoundError, OSError) as e:
+        logger.warning(f"ffprobe unavailable for {file_path}: {e}")
+        return 0.0
     stdout, stderr = await process.communicate()
     try:
         return float(stdout.decode().strip())
@@ -194,15 +195,12 @@ def create_queue_item_from_info(info: dict, guild_id: int) -> dict:
         }
 
     return {
-        "url": info.get(
-            "webpage_url", info.get("url")
-        ),  # Prioritize the user-friendly URL
-        "title": info.get(
-            "original_title",
-            info.get("title", get_messages("player.unknown_title", guild_id)),
-        ),
+        "url": info.get("webpage_url") or info.get("url"),  # Prioritize the user-friendly URL
+        "title": info.get("original_title")
+        or info.get("title")
+        or get_messages("player.unknown_title", guild_id),
         "artist": info.get("original_artist") or info.get("artist") or info.get("uploader"),
-        "webpage_url": info.get("webpage_url", info.get("url")),
+        "webpage_url": info.get("webpage_url") or info.get("url"),
         "thumbnail": info.get("thumbnail"),
         "is_single": False,  # When re-queuing, it's part of a loop, not a single add
         "source_type": info.get("source_type"),  # Preserve for other potential types

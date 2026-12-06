@@ -1,7 +1,8 @@
 # Core Discord library and voice dependency
-discord.py
+# Pin davey <0.2.0 until discord.py supports davey 0.2.0's DAVE transition API (Rapptz/discord.py#10549)
+discord.py>=2.7.0,<2.8.0
 PyNaCl
-davey
+davey>=0.1.0,<0.2.0
 
 # Audio/Video downloading
 yt-dlp

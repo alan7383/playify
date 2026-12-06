@@ -922,8 +922,10 @@ class QueueView(View):
                     "queue.now_playing_format.file", self.guild_id, title=title
                 )
             else:
-                url = self.music_player.current_info.get(
-                    "webpage_url", self.music_player.current_url
+                url = (
+                    self.music_player.current_info.get("webpage_url")
+                    or self.music_player.current_url
+                    or "#"
                 )
                 now_playing_text = f"[{title}]({url})"
             embed.add_field(
@@ -966,7 +968,7 @@ class QueueView(View):
             limit = 1000
 
             for i, item in enumerate(tracks_on_page, start=start_index):
-                display_info = get_track_display_info(item)
+                display_info = get_track_display_info(item, self.guild_id)
                 title = display_info.get("title")
                 display_line = ""
 
@@ -980,7 +982,7 @@ class QueueView(View):
                         "controller.queue.line_display.file", self.guild_id, title=title
                     )
                 else:
-                    url = display_info.get("webpage_url", "#")
+                    url = display_info.get("webpage_url") or "#"
                     display_line = f"[{title}]({url})"
                 # --- MODIFICATION END ---
 
@@ -1060,8 +1062,8 @@ class RemoveSelect(discord.ui.Select):
         options = []
         for i, track in enumerate(tracks_on_page):
             global_index = i + page_offset
-            display_info = get_track_display_info(track)
-            title = display_info.get("title", "Unknown Title")
+            display_info = get_track_display_info(track, guild_id)
+            title = display_info.get("title") or get_messages("player.unknown_title", guild_id)
 
             options.append(
                 discord.SelectOption(
@@ -1092,11 +1094,10 @@ class RemoveSelect(discord.ui.Select):
         for index in indices_to_remove:
             if 0 <= index < len(queue_list):
                 removed_track = queue_list.pop(index)
-                removed_display_info = get_track_display_info(removed_track)
+                removed_display_info = get_track_display_info(removed_track, guild_id)
                 removed_titles.append(
-                    removed_display_info.get(
-                        "title", get_messages("player.a_song_fallback", guild_id)
-                    )
+                    removed_display_info.get("title")
+                    or get_messages("player.a_song_fallback", guild_id)
                 )
 
         new_queue = asyncio.Queue()

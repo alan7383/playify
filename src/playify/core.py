@@ -44,6 +44,7 @@ import subprocess
 import shlex
 import sqlite3
 import aiosqlite
+from importlib import metadata as importlib_metadata
 from pathlib import Path
 from dotenv import load_dotenv
 from .config import Config
@@ -52,6 +53,11 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = PROJECT_ROOT / "data"
 DB_PATH = DATA_DIR / "playify_state.db"
 I18N_DIR = PROJECT_ROOT / "i18n"
+
+# Ensure local bin/ (auto-downloaded ffmpeg) is on PATH even when launched outside the TUI.
+_bin_dir = str(PROJECT_ROOT / "bin")
+if os.path.isdir(_bin_dir) and _bin_dir not in os.environ.get("PATH", "").split(os.pathsep):
+    os.environ["PATH"] = _bin_dir + os.pathsep + os.environ.get("PATH", "")
 
 load_dotenv(PROJECT_ROOT / ".env")
 
@@ -145,6 +151,33 @@ if process_pool is None and process_pool_init_error is not None:
         "Process pool unavailable, falling back to the default executor: %s",
         process_pool_init_error,
     )
+
+
+def _parse_version_tuple(version_str: str) -> tuple[int, ...]:
+    """Extracts leading numeric components from a PEP 440 version string."""
+    parts = []
+    for token in version_str.split("."):
+        match = re.match(r"(\d+)", token)
+        if not match:
+            break
+        parts.append(int(match.group(1)))
+    return tuple(parts)
+
+
+try:
+    _davey_ver = _parse_version_tuple(importlib_metadata.version("davey"))
+    _dpy_ver = _parse_version_tuple(discord.__version__)
+    if _davey_ver >= (0, 2) and _dpy_ver <= (2, 7, 1):
+        logger.error(
+            "Incompatible davey version (%s) detected with discord.py %s: voice playback will be silent! "
+            "Run `pip install -r requirements.txt` (or `pip install \"davey>=0.1.0,<0.2.0\"`) to fix.",
+            importlib_metadata.version("davey"),
+            discord.__version__,
+        )
+except importlib_metadata.PackageNotFoundError:
+    logger.warning("Package 'davey' is not installed; Discord voice connections require davey.")
+except Exception:
+    pass
 
 # --- API Tokens & Clients ---
 
