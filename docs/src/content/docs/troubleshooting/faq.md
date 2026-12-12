@@ -4,6 +4,17 @@ description: Advanced solutions to common issues.
 ---
 
 
+## Why does Discord say "Improper token has been passed"?
+
+Discord rejected the bot token before checking server permissions. Changing OAuth2 scopes or inviting the bot again won't fix this error.
+
+1. In the [Discord Developer Portal](https://discord.com/developers/applications), select the application you invited and open **Bot**.
+2. Copy the bot token. If you no longer have it, use **Reset Token**. This invalidates the previous token everywhere it was used.
+3. Press **C** in Playify and confirm with **Y** if asked. Paste the token alone into **Discord Bot Token** and save. Leave out the `Bot ` prefix, the variable name and quotes. The application ID, public key and OAuth2 client secret are different values.
+4. Alternatively, quit Playify, replace the value of `DISCORD_TOKEN` in the `.env` file next to `start.bat` or `start.sh`, and start Playify again. A system environment variable named `DISCORD_TOKEN` takes priority over the file. For Docker, update the configured secret and recreate the container.
+
+If the problem persists, open a [GitHub issue](https://github.com/alan7383/playify/issues) with your OS, launch method and sanitized error message. Never share your token or `.env`. Reset any token you have exposed.
+
 ## The music is lagging / stuttering
 
 **Playify is heavily optimized and almost never lags the host machine.** 

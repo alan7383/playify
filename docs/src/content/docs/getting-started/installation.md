@@ -5,6 +5,10 @@ description: How to install and run Playify on Windows, Linux, or Docker.
 
 Playify provides seamless installation scripts to get you up and running as quickly as possible.
 
+## Get your Discord bot token
+
+Select your application in the [Discord Developer Portal](https://discord.com/developers/applications) and open **Bot**. Copy the bot token and keep it private. Use **Reset Token** if you lost it. Playify needs this token to sign in. The OAuth2 invite URL only adds the bot to your server.
+
 ## Windows (recommended)
 
 1. Download the repository as a ZIP from the [GitHub releases](https://github.com/alan7383/playify) or clone it via git.

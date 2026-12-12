@@ -17,7 +17,8 @@
 
 <p align="center">
   <strong>A minimalist, self-hosted Discord music bot with a powerful TUI dashboard.</strong><br><br>
-  <a href="https://alan7383.github.io/playify/"><strong>Explore the official documentation »</strong></a>
+  <a href="https://alan7383.github.io/playify/"><strong>Explore the official documentation »</strong></a> ·
+  <a href="https://github.com/alan7383/playify/issues"><strong>Get help on GitHub</strong></a>
 </p>
 
 ---
@@ -130,7 +131,8 @@ Playify natively supports Linux with an automated setup script.
 
 * **FFmpeg not found** - The Windows `start.bat` handles this automatically. For manual setups, ensure FFmpeg 6.1.1 is in your PATH or `bin/` folder.
 * **Spotify errors** - check your `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` in `.env`.
-* **Bot offline or unresponsive** - verify your `DISCORD_TOKEN` and bot permissions in the Developer portal.
+* **Discord rejected the token / "Improper token has been passed"** — Open the [Discord Developer Portal](https://discord.com/developers/applications), select your application and go to **Bot**. Copy the bot token (use **Reset Token** if needed). In Playify, press `C`, confirm with `Y` and paste only the token. Changing OAuth2 permissions won't fix a login failure. [More troubleshooting steps](docs/src/content/docs/troubleshooting/faq.md).
+* **Need help before the bot starts?** Use [GitHub Issues](https://github.com/alan7383/playify/issues). Playify no longer has a support server. Never post tokens or your `.env` file.
 
 > **Need more help? Check out my detailed [FAQ & troubleshooting guide](https://alan7383.github.io/playify/troubleshooting/faq/).**
 

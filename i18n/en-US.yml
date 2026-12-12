@@ -314,9 +314,6 @@ filter:
 # ==============================================================================
 # 12. MISC & SUPPORT COMMANDS
 # ==============================================================================
-discord_command_title: "🔗 Join Our Discord!"
-discord_command_description: "Click the button below to join the official Playify support and community server."
-discord_command_button: "Join Server"
 status:
   title: "Playify's Dashboard"
   description: "Full operational status of the bot and its environment."
@@ -342,8 +339,8 @@ support:
   patreon_value: "[Support on Patreon]({link})"
   paypal_title: "💰 One-Time Donation"
   paypal_value: "[Donate via PayPal]({link})"
-  discord_title: "💬 Join the Community"
-  discord_value: "[Join the Discord Server]({link})"
+  issues_title: "Need help?"
+  issues_value: "[Get help on GitHub]({link})"
   contact_title: "✉️ Contact Me"
   contact_value: "You can reach me on Discord at:\n**{username}**"
   footer: "Your support means the world to me!"

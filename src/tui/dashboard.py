@@ -15,6 +15,7 @@ from rich.live import Live
 from rich.columns import Columns
 from rich import box
 
+from src.discord_login import TOKEN_ERROR, TOKEN_HELP
 from .theme import (
     PLAYIFY_THEME, VERSION,
     ICON_CHECK, ICON_CROSS, ICON_MUSIC, ICON_PLAY, ICON_PAUSE, ICON_STOP,
@@ -248,6 +249,20 @@ def _build_hotkeys_bar(full_log_mode: bool = False) -> Panel:
 
 def _build_crash_panel(bot: BotProcess) -> Panel:
     """Build a crash notification panel."""
+    if bot.last_exit_code == TOKEN_ERROR:
+        action = (
+            "The DISCORD_TOKEN environment variable overrides .env.\n"
+            "Update or unset it and relaunch Playify."
+            if "DISCORD_TOKEN" in os.environ
+            else "Press C to edit .env, then confirm with Y. Playify restarts after saving."
+        )
+        return Panel(
+            Text(f"{TOKEN_HELP}\n\n{action}\nPress Q to quit.", style=WHITE),
+            title=Text(" Missing or invalid Discord bot token ", style=f"bold {RED}"),
+            border_style=RED,
+            padding=(1, 2),
+        )
+
     content = Text()
     content.append(f"\n  {ICON_WARN} ", style=f"bold {RED}")
     content.append("Bot has stopped!", style=f"bold {RED}")
@@ -316,7 +331,7 @@ def _build_dashboard(
     """Build the complete dashboard layout, fitted to terminal size."""
     header = _build_header()
 
-    if not bot.is_running and bot.last_exit_code is not None:
+    if not full_log_mode and not bot.is_running and bot.last_exit_code is not None:
         crash = _build_crash_panel(bot)
         hotkeys = _build_hotkeys_bar(full_log_mode)
         return Group(header, crash, hotkeys)

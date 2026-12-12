@@ -38,7 +38,7 @@ I do not share any data with third parties.
 
 ## Your Rights
 
-Users can opt-out of the file-playing feature by not uploading files or by having a server administrator restrict the bot's permissions in a channel. For any questions or concerns about your data, please contact me through the bot's support server or official listing page.
+Users can opt-out of the file-playing feature by not uploading files or by having a server administrator restrict the bot's permissions in a channel. For any questions or concerns about your data, please contact me through the official listing page.
 
 ## Changes to This Policy
 

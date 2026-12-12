@@ -63,4 +63,4 @@ Playify uses Discord's native slash commands. Type `/` in your server to see the
 | Command | Description |
 | :--- | :--- |
 | `/status` | Displays the bot's system status and metrics. |
-| `/support` | Shows ways to support the creator of Playify. |
+| `/support` | Links to GitHub Issues for help and lists ways to support the creator. |

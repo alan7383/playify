@@ -1739,7 +1739,7 @@ async def support(interaction: discord.Interaction):
 
     patreon_link = "https://patreon.com/Playify"
     paypal_link = "https://www.paypal.com/paypalme/alanmussot1"
-    discord_server_link = "https://discord.gg/JeH8g6g3cG"
+    issues_link = "https://github.com/alan7383/playify/issues"
     discord_username = "@alananasssss"
 
     embed.add_field(
@@ -1757,8 +1757,8 @@ async def support(interaction: discord.Interaction):
     embed.add_field(name="\u200b", value="\u200b", inline=False)
 
     embed.add_field(
-        name=get_messages("support.discord_title", guild_id),
-        value=get_messages("support.discord_value", guild_id, link=discord_server_link),
+        name=get_messages("support.issues_title", guild_id),
+        value=get_messages("support.issues_value", guild_id, link=issues_link),
         inline=True,
     )
     embed.add_field(
@@ -1769,7 +1769,7 @@ async def support(interaction: discord.Interaction):
         inline=True,
     )
 
-    embed.set_thumbnail(url=bot.user.avatar.url)
+    embed.set_thumbnail(url=bot.user.display_avatar.url)
     embed.set_footer(text=get_messages("support.footer", guild_id))
 
     await interaction.response.send_message(embed=embed, silent=SILENT_MESSAGES)

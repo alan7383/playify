@@ -8,6 +8,7 @@ import subprocess
 import urllib.request
 from pathlib import Path
 
+from dotenv import dotenv_values
 from rich.console import Console
 from rich.panel import Panel
 from rich.text import Text
@@ -16,6 +17,8 @@ from rich.progress import (
     Progress, SpinnerColumn, BarColumn, TextColumn,
     DownloadColumn, TransferSpeedColumn, TimeRemainingColumn,
 )
+
+from src.discord_login import looks_like_bot_token
 from .theme import (
     PLAYIFY_THEME, ICON_CHECK, ICON_CROSS, ICON_SPARK, ICON_ROCKET, ICON_ARROW,
     BLUE, BLUE_NAVY, BLUE_LIGHT, BLUE_ICE, GREEN, RED, YELLOW, GRAY, GRAY_DARK, WHITE
@@ -36,18 +39,10 @@ def _find_python() -> str:
 
 
 def _check_env(project_root: Path) -> bool:
-    """Check if .env exists and has a Discord token."""
-    env_path = project_root / ".env"
-    if not env_path.exists():
-        return False
-    content = env_path.read_text(encoding="utf-8")
-    for line in content.splitlines():
-        line = line.strip()
-        if line.startswith("DISCORD_TOKEN="):
-            token = line.split("=", 1)[1].strip()
-            if token and len(token) > 10 and token != "your_token_here":
-                return True
-    return False
+    """Check the same token that the bot will read."""
+    values = dotenv_values(project_root / ".env")
+    token = os.environ.get("DISCORD_TOKEN", values.get("DISCORD_TOKEN"))
+    return looks_like_bot_token((token or "").strip())
 
 
 def _check_ffmpeg(project_root: Path) -> bool:
@@ -166,7 +161,7 @@ def main():
     # ═══════════════════════════════════════════════════════════════════════
     # Phase 3: Configuration Wizard (if needed)
     # ═══════════════════════════════════════════════════════════════════════
-    if not has_config:
+    if not has_config and "DISCORD_TOKEN" not in os.environ:
         success = run_wizard(console, project_root)
         if not success:
             console.print(f"\n  [{RED}]Configuration is required to run Playify.[/]")
@@ -187,13 +182,6 @@ def main():
     bot = BotProcess(project_root, python_exe)
     bot.start()
     time.sleep(1)
-
-    if not bot.is_running:
-        console.print(f"\n  [{RED}][{ICON_CROSS}] Failed to start the bot process.[/]")
-        for line in bot.get_recent_logs(10):
-            console.print(f"  [{RED}]{line}[/]")
-        console.input(f"\n  [{GRAY}]Press Enter to exit...[/]")
-        sys.exit(1)
 
     # Main loop: Dashboard <-> Config <-> Restart
     while True:

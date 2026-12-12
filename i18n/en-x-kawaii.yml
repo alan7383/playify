@@ -314,9 +314,6 @@ filter:
 # ==============================================================================
 # 12. MISC & SUPPORT COMMANDS
 # ==============================================================================
-discord_command_title: "Come hang out with us! （〃｀ 3′〃）"
-discord_command_description: "Join our super cute community! Just click the button below~ (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧"
-discord_command_button: "Join Us! <3"
 status:
   title: "My Dashboard!~ (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧"
   description: "Here's how I'm feeling right now!~"
@@ -342,8 +339,8 @@ support:
   patreon_value: "[Be My Patron!~]({link})"
   paypal_title: "One-Time Tip!~"
   paypal_value: "[One-Time Tip!~]({link})"
-  discord_title: "Hang Out With Us!~"
-  discord_value: "[Hang Out With Us!~]({link})"
+  issues_title: "Need help?"
+  issues_value: "[Get help on GitHub]({link})"
   contact_title: "Talk to Me!~"
   contact_value: "You can talk to me on Discord!~\n**{username}**"
   footer: "Your support makes me so happy!~ (´• ω •`)"

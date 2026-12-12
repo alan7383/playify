@@ -162,7 +162,7 @@ class BotProcess:
             pass
         finally:
             if self.process:
-                self.last_exit_code = self.process.poll()
+                self.last_exit_code = self.process.wait()
                 if self.last_exit_code is not None and self.last_exit_code != 0:
                     self.crash_count += 1
             self.is_online = False
