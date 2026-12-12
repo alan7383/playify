@@ -48,17 +48,30 @@ def get_soundcloud_station_url(track_id):
     return
 
 
-def parse_yt_dlp_error(error_string: str) -> tuple[str, str, str]:
-    """
-    Parses a yt-dlp error string to find a known cause.
-    Returns a tuple of (emoji, title_key, description_key).
-    """
-    error_lower = error_string.lower()
-    if "sign in to confirm your age" in error_lower or "age-restricted" in error_lower:
-        return ("🔞", "error.age_restricted.title", "error.age_restricted.description")
-    if "private video" in error_lower:
-        return ("🔒", "error.private.title", "error.private.description")
-    if "video is unavailable" in error_lower:
-        return ("❓", "error.unavailable.title", "error.unavailable.description")
-    # Default fallback for other access errors
-    return ("🚫", "error.generic_access.title", "error.generic_access.description")
+def youtube_requires_sign_in(error_string: str) -> bool:
+    message = error_string.casefold().replace("’", "'")
+    return ("[youtube]" in message or "[youtube:" in message) and any(
+        reason in message
+        for reason in (
+            "sign in to confirm your age",
+            "age-restricted",
+            "sign in to confirm you're not a bot",
+            "please sign in",
+        )
+    )
+
+
+def parse_yt_dlp_error(error_string: str) -> str | None:
+    """Return the translation key for a recognized track access or format error."""
+    message = error_string.casefold()
+    if "sign in to confirm your age" in message or "age-restricted" in message:
+        return "error.age_restricted"
+    if youtube_requires_sign_in(error_string):
+        return "error.youtube_sign_in"
+    if "requested format is not available" in message or "no video formats found" in message:
+        return "error.format_unavailable"
+    if "private video" in message:
+        return "error.private"
+    if "video is unavailable" in message:
+        return "error.unavailable"
+    return None

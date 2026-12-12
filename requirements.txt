@@ -5,7 +5,9 @@ PyNaCl
 davey>=0.1.0,<0.2.0
 
 # Audio/Video downloading
-yt-dlp
+# Use a tested YouTube extractor with its matching JavaScript scripts.
+yt-dlp[default]>=2026.12.06; python_version >= "3.11"
+yt-dlp[default]; python_version < "3.11"
 
 # Music platform APIs and scrapers
 spotipy

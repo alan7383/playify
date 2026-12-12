@@ -8,11 +8,14 @@ from ..services.voice import fetch_video_info_with_retry, run_ydl_with_low_prior
 from ..ui.controller import update_controller
 
 
-async def handle_playback_error(guild_id: int, error: Exception, query_url: str = None):
-    """
-    Handles unexpected errors during playback, informs the user,
-    and provides instructions for reporting the bug.
-    """
+async def handle_playback_error(
+    guild_id: int,
+    error: Exception,
+    query_url: str | None = None,
+    *,
+    track_will_be_skipped: bool = False,
+):
+    """Report a track failure or reset the player after an unexpected error."""
     state = get_guild_state(guild_id)
     music_player = state.music_player
     if not music_player.text_channel:
@@ -21,52 +24,76 @@ async def handle_playback_error(guild_id: int, error: Exception, query_url: str 
         )
         return
 
-    tb_str = "".join(
-        traceback.format_exception(type(error), value=error, tb=error.__traceback__)
-    )
-    logger.error(f"Unhandled playback error in guild {guild_id}:\n{tb_str}")
-
-    state = get_guild_state(guild_id)
     is_kawaii = state.locale == Locale.EN_X_KAWAII
-
-    error_str = str(error).lower()
-    is_forbidden = "403" in error_str or "forbidden" in error_str
-
-    if is_forbidden:
+    track_error_key = (
+        parse_yt_dlp_error(str(error))
+        if isinstance(error, yt_dlp.utils.DownloadError)
+        else None
+    )
+    track_failed = track_will_be_skipped or track_error_key is not None
+    if track_failed:
+        logger.warning("Track extraction failed in guild %s: %s", guild_id, error)
+        error_key = track_error_key or "error.generic_access"
+        title_key = "error.playback_failed" if track_will_be_skipped else error_key
+        description = get_messages(f"{error_key}.description", guild_id)
+        if track_will_be_skipped:
+            description += f"\n*{get_messages('player.track_will_be_skipped', guild_id)}*"
         embed = Embed(
-            title=get_messages("error.youtube_403.title", guild_id),
-            description=get_messages("error.youtube_403.description", guild_id),
-            color=0xFF9AA2 if is_kawaii else discord.Color.orange(),
-        )
-        embed.add_field(
-            name=get_messages("error.youtube_403.fix_field", guild_id),
-            value=get_messages("error.youtube_403.fix_value", guild_id),
-            inline=False,
-        )
-    else:
-        embed = Embed(
-            title=get_messages("error.critical.title", guild_id),
-            description=get_messages("error.critical.description", guild_id),
+            title=get_messages(f"{title_key}.title", guild_id),
+            description=description,
             color=0xFF9AA2 if is_kawaii else discord.Color.red(),
         )
+        url = query_url or music_player.current_url
+        if url:
+            embed.add_field(
+                name=get_messages("error.generic.affected_url_field", guild_id),
+                value=url[:1024],
+                inline=False,
+            )
+    else:
+        tb_str = "".join(
+            traceback.format_exception(type(error), value=error, tb=error.__traceback__)
+        )
+        logger.error(f"Unhandled playback error in guild {guild_id}:\n{tb_str}")
+
+        error_str = str(error).lower()
+        is_forbidden = "403" in error_str or "forbidden" in error_str
+
+        if is_forbidden:
+            embed = Embed(
+                title=get_messages("error.youtube_403.title", guild_id),
+                description=get_messages("error.youtube_403.description", guild_id),
+                color=0xFF9AA2 if is_kawaii else discord.Color.orange(),
+            )
+            embed.add_field(
+                name=get_messages("error.youtube_403.fix_field", guild_id),
+                value=get_messages("error.youtube_403.fix_value", guild_id),
+                inline=False,
+            )
+        else:
+            embed = Embed(
+                title=get_messages("error.critical.title", guild_id),
+                description=get_messages("error.critical.description", guild_id),
+                color=0xFF9AA2 if is_kawaii else discord.Color.red(),
+            )
+            embed.add_field(
+                name=get_messages("error.critical.report_field", guild_id),
+                value=get_messages("error.critical.report_value", guild_id),
+                inline=False,
+            )
+
+        error_details = get_messages(
+            "error.critical.details_format",
+            guild_id,
+            url=query_url or music_player.current_url or "Unknown",
+            error_summary=str(error)[:500],
+        )
         embed.add_field(
-            name=get_messages("error.critical.report_field", guild_id),
-            value=get_messages("error.critical.report_value", guild_id),
+            name=get_messages("error.critical.details_field", guild_id),
+            value=f"```\n{error_details}\n```",
             inline=False,
         )
-
-    error_details = get_messages(
-        "error.critical.details_format",
-        guild_id,
-        url=query_url or music_player.current_url or "Unknown",
-        error_summary=str(error)[:500],
-    )
-    embed.add_field(
-        name=get_messages("error.critical.details_field", guild_id),
-        value=f"```\n{error_details}\n```",
-        inline=False,
-    )
-    embed.set_footer(text=get_messages("error.critical.footer", guild_id))
+        embed.set_footer(text=get_messages("error.critical.footer", guild_id))
 
     try:
         await music_player.text_channel.send(embed=embed, silent=SILENT_MESSAGES)
@@ -76,6 +103,9 @@ async def handle_playback_error(guild_id: int, error: Exception, query_url: str 
         )
     except Exception as e:
         logger.error(f"Failed to send error report embed to guild {guild_id}: {e}")
+
+    if track_failed:
+        return
 
     music_player.current_task = None
     music_player.current_info = None
@@ -475,7 +505,9 @@ async def play_audio(guild_id, seek_time=0, is_a_loop=False, song_that_just_ende
                 f"[{guild_id}] Refreshing stream URL for '{music_player.current_info.get('title')}' to prevent expiration."
             )
             try:
-                refreshed_info = await fetch_video_info_with_retry(url_for_fetching)
+                refreshed_info = await fetch_video_info_with_retry(
+                    url_for_fetching, for_playback=True
+                )
                 preserved_fields = {
                     k: music_player.current_info[k]
                     for k in (
@@ -491,32 +523,9 @@ async def play_audio(guild_id, seek_time=0, is_a_loop=False, song_that_just_ende
                 music_player.current_info.update(refreshed_info)
                 music_player.current_info.update(preserved_fields)
             except Exception as e:
-                logger.error(
-                    f"[{guild_id}] FAILED to refresh stream URL for {url_for_fetching}: {e}",
-                    exc_info=True,
+                await handle_playback_error(
+                    guild_id, e, query_url=url_for_fetching, track_will_be_skipped=True
                 )
-                if music_player.text_channel:
-                    try:
-                        emoji, title_key, desc_key = parse_yt_dlp_error(str(e))
-                        embed = Embed(
-                            title=f'{emoji} {get_messages("error.playback_failed.title", guild_id)}',
-                            description=get_messages(desc_key, guild_id)
-                            + "\n*"
-                            + get_messages("player.track_will_be_skipped", guild_id)
-                            + "*",
-                            color=0xFF9AA2 if is_kawaii else discord.Color.red(),
-                        )
-                        embed.add_field(
-                            name=get_messages(
-                                "error.generic.affected_url_field", guild_id
-                            ),
-                            value=f"`{url_for_fetching}`",
-                        )
-                        await music_player.text_channel.send(
-                            embed=embed, silent=SILENT_MESSAGES
-                        )
-                    except discord.Forbidden:
-                        pass
                 bot.loop.create_task(
                     play_audio(guild_id, song_that_just_ended=music_player.current_info)
                 )

@@ -1,15 +1,24 @@
 """Voice connection and yt-dlp integration helpers."""
 
+from tempfile import gettempdir
+
+from yt_dlp.extractor.youtube import YoutubeIE
+
 from ..core import *
+from ..helpers.url_utils import youtube_requires_sign_in
 
 
-async def fetch_video_info_with_retry(query: str, ydl_opts_override=None):
-    """
-    Fetches video info using yt-dlp, with a robust retry mechanism for age-restricted content.
-    This is the new universal function for all online fetching.
-    """
-    cache_key = f"{query}_{str(ydl_opts_override)}"
-    
+async def fetch_video_info_with_retry(
+    query: str, ydl_opts_override=None, *, for_playback: bool = False
+):
+    """Fetch media info, retrying YouTube sign-in errors with configured cookies."""
+    overrides = ydl_opts_override or {}
+    if for_playback and query and YoutubeIE.suitable(query):
+        # Some advertised formats return 403. Let yt-dlp select one it can read.
+        overrides = {"paths": {"temp": gettempdir()}, **overrides, "check_formats": "selected"}
+
+    cache_key = f"{query}_{overrides}"
+
     if cache_key in url_cache:
         logger.info(f"Using cached info for: {query[:50]}")
         return url_cache[cache_key]
@@ -20,54 +29,35 @@ async def fetch_video_info_with_retry(query: str, ydl_opts_override=None):
         "no_warnings": True,
         "no_color": True,
         "socket_timeout": 15,
-        "source_address": "0.0.0.0",  # Force IPv4 to bypass VPS bot detection
-        "extractor_args": {"youtube": {"player_client": ["android", "ios"]}},
+        "source_address": "0.0.0.0",
     }
-    ydl_opts = {**base_ydl_opts, **(ydl_opts_override or {})}
+    ydl_opts = {**base_ydl_opts, **overrides}
 
     try:
-        # First attempt: no cookies
-        logger.info(f"Fetching info for '{query[:100]}' (no cookies).")
+        logger.info("Fetching info for '%s' (no cookies).", query[:100])
         result = await run_ydl_with_low_priority(ydl_opts, query)
-        url_cache[cache_key] = result
-        return result
-    except yt_dlp.utils.DownloadError as e:
-        error_str = str(e).lower()
-        # Check for age restriction errors OR bot detection
-        # AJOUT DE "bot" POUR FORCER L'UTILISATION DES COOKIES
-        if (
-            "sign in to confirm your age" in error_str
-            or "age-restricted" in error_str
-            or "please sign in" in error_str
-            or "bot" in error_str
-        ):
-            logger.warning(
-                f"Restriction/Bot detection for '{query[:100]}'. Retrying with cookies."
-            )
+    except yt_dlp.utils.DownloadError as error:
+        if not youtube_requires_sign_in(str(error)):
+            raise
 
-            cookies_to_try = AVAILABLE_COOKIES.copy()
-            random.shuffle(cookies_to_try)  # Shuffle to distribute load/bans
-
-            for cookie_name in cookies_to_try:
-                try:
-                    logger.info(f"Retrying with cookie: {cookie_name}")
-                    result = await run_ydl_with_low_priority(
-                        ydl_opts, query, specific_cookie_file=cookie_name
-                    )
-                    url_cache[cache_key] = result
-                    return result
-                except Exception as cookie_e:
-                    logger.warning(
-                        f"Cookie '{cookie_name}' failed: {str(cookie_e)[:150]}"
-                    )
-                    continue  # Try the next cookie
-
-            # If all cookies failed, re-raise the original error
-            logger.error(f"All cookies failed for restricted content: '{query[:100]}'")
-            raise e
+        cookie_files = [
+            name for name in AVAILABLE_COOKIES if (PROJECT_ROOT / name).is_file()
+        ]
+        random.shuffle(cookie_files)
+        for cookie_name in cookie_files:
+            try:
+                logger.info("YouTube requires sign-in. Retrying with %s.", cookie_name)
+                result = await run_ydl_with_low_priority(
+                    ydl_opts, query, specific_cookie_file=cookie_name
+                )
+                break
+            except yt_dlp.utils.DownloadError:
+                logger.warning("YouTube sign-in failed with %s.", cookie_name)
         else:
-            # Not an age restriction error, re-raise it
-            raise e
+            raise
+
+    url_cache[cache_key] = result
+    return result
 
 
 def ydl_worker(ydl_opts, query, cookies_file=None):
@@ -84,10 +74,12 @@ def ydl_worker(ydl_opts, query, cookies_file=None):
         # A niceness value of 19 is the lowest priority
         os.nice(19)
 
-    if cookies_file and os.path.exists(cookies_file):
-        ydl_opts["cookiefile"] = cookies_file
-
     try:
+        if cookies_file:
+            if not Path(cookies_file).is_file():
+                raise FileNotFoundError("The configured YouTube cookie file no longer exists.")
+            ydl_opts = {**ydl_opts, "cookiefile": cookies_file}
+
         # Execute the heavy task
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             result = ydl.extract_info(query, download=False)
@@ -109,16 +101,11 @@ async def run_ydl_with_low_priority(
     if loop is None:
         loop = asyncio.get_running_loop()
 
-    cookies_file_to_use = None
-
-    # This is now the ONLY logic for cookies in this function.
-    if specific_cookie_file:
-        cookies_file_to_use = str(PROJECT_ROOT / specific_cookie_file)
-        if not os.path.exists(cookies_file_to_use):
-            logger.error(
-                f"Specified cookie file {cookies_file_to_use} not found! Aborting cookie use for this request."
-            )
-            cookies_file_to_use = None
+    # Let yt-dlp choose the YouTube clients and validate the runtimes on PATH.
+    ydl_opts = {"js_runtimes": {"deno": {}, "node": {}, "quickjs": {}}, **ydl_opts}
+    cookies_file_to_use = (
+        str(PROJECT_ROOT / specific_cookie_file) if specific_cookie_file else None
+    )
 
     result_dict = await loop.run_in_executor(
         process_pool, ydl_worker, ydl_opts, query, cookies_file_to_use
@@ -400,19 +387,6 @@ def clear_audio_cache(guild_id: int):
             logger.info(f"Audio cache for guild {guild_id} successfully cleared.")
         except Exception as e:
             logger.error(f"Error while deleting cache for guild {guild_id}: {e}")
-
-
-def get_full_opts():
-    """Returns standard options for fetching full metadata."""
-    return {
-        "format": "bestaudio/best",
-        "quiet": True,
-        "no_warnings": True,
-        "noplaylist": True,
-        "socket_timeout": 10,
-        "source_address": "0.0.0.0",
-        "extractor_args": {"youtube": {"player_client": ["android", "ios"]}},
-    }
 
 
 async def fetch_meta(url, _):

@@ -10,7 +10,13 @@ error:
     title: "Oh noes, it didn't play..."
   generic_access:
     title: "Access Denied! (・`m´・)"
-    description: "A big wall is blocking me from this video! I can't get through ＞︿＜ ..."
+    description: "Playify could not load a stream for this track. Check the bot logs for details."
+  format_unavailable:
+    title: "No Playable Format"
+    description: "The extractor found no playable format for this track. Update Playify and [check the YouTube requirements](https://alan7383.github.io/playify/troubleshooting/faq/#youtube-tracks-have-no-playable-format) if this happens on YouTube."
+  youtube_sign_in:
+    title: "YouTube Requires Sign-in"
+    description: "YouTube is asking the bot host to sign in. The host can check [the YouTube sign-in guide](https://alan7383.github.io/playify/configuration/youtube-cookies/)."
   age_restricted:
     title: "Video for Grown-ups! (/ />/ ᗨ /</ /)"
     description: "This video is for big kids only! I'm not old enough to watch it... (>_<)"
@@ -24,7 +30,7 @@ error:
     title: "YouTube Access Denied! (・`m´・)"
     description: "Google is being a meanie and blocking me from this song! (｡•́︿•̀｡) (Error 403)"
     fix_field: "How to fix it!~"
-    fix_value: "1. Update yt-dlp: `pip install -U yt-dlp`\n2. Use cookies! (Check the README guide!)\n3. Grab the latest bot updates!~"
+    fix_value: "Update Playify and [check the YouTube playback guide](https://alan7383.github.io/playify/troubleshooting/faq/#youtube-tracks-have-no-playable-format)."
   youtube_blocked:
     title: "(´• ω •`) YouTube is a No-Go!"
     description: "Sowwy... I can't play YouTube links because of the big meanie Google... (｡•́︿•̀｡)\n\nBut you can give me my own little home with an easy Windows app I made for self-hosting! It's free and fun, and then YouTube works perfectly!~"

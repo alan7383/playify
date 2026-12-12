@@ -10,7 +10,13 @@ error:
     title: "Playback Failed"
   generic_access:
     title: "⚠️ Access Denied"
-    description: "The bot was blocked from accessing this video. This can happen with certain live streams or premieres."
+    description: "Playify could not load a stream for this track. Check the bot logs for details."
+  format_unavailable:
+    title: "No Playable Format"
+    description: "The extractor found no playable format for this track. Update Playify and [check the YouTube requirements](https://alan7383.github.io/playify/troubleshooting/faq/#youtube-tracks-have-no-playable-format) if this happens on YouTube."
+  youtube_sign_in:
+    title: "YouTube Requires Sign-in"
+    description: "YouTube is asking the bot host to sign in. The host can check [the YouTube sign-in guide](https://alan7383.github.io/playify/configuration/youtube-cookies/)."
   age_restricted:
     title: "⚠️ Age-Restricted Video"
     description: "This video requires sign-in to confirm the user's age and cannot be played by the bot."
@@ -24,7 +30,7 @@ error:
     title: "⚠️ YouTube Access Denied (403)"
     description: "YouTube is blocking the request. This usually happens due to bot detection or IP-based restrictions."
     fix_field: "How to Fix"
-    fix_value: "1. Update yt-dlp: `pip install -U yt-dlp`\n2. Use cookies: See the README for the setup guide.\n3. Pull the latest bot changes!"
+    fix_value: "Update Playify and [check the YouTube playback guide](https://alan7383.github.io/playify/troubleshooting/faq/#youtube-tracks-have-no-playable-format)."
   youtube_blocked:
     title: "YouTube Links Disabled"
     description: "Due to Google/YouTube restrictions, playing YouTube links directly is not supported on the public version of Playify.\n\nTo get full YouTube playback, a simple Windows app is available to set up self-hosting for you — it's free and gives you full control!"
